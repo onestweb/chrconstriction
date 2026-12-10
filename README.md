@@ -13,10 +13,7 @@ npm run build && npm start
 
 ## Before going live
 
-1. **Enquiry form.** Set `ENQUIRY_WEBHOOK_URL` in the hosting environment (for example a Formspree,
-   Zapier, Make or Slack webhook). Every valid enquiry is POSTed there as JSON (name, phone, email,
-   projectType, location, message). Until it is set, the form says it couldn't send and offers
-   WhatsApp and the phone number instead, so no enquiry is silently lost.
+1. **Enquiry form.** Set `NEXT_PUBLIC_CRM_URL` when building (see "Enquiry form and the CRM" below).
 2. Search the code for `CONFIRM` and check each item with CHR (list below).
 
 ### Open items (`CONFIRM`)
@@ -94,7 +91,6 @@ app/
   services/page.tsx     Services: hero, category navigation, four service sections, process, why, showcase, contact
   projects/page.tsx     Projects: hero, filters + featured + gallery + lightbox, before and after, capabilities, contact
   not-found.tsx         the branded 404
-  api/enquiry/route.ts  receives the contact form (set ENQUIRY_WEBHOOK_URL)
 
 components/
   buttons/              Button
@@ -110,3 +106,39 @@ components/
   the lightbox.
 - **Change contact details:** `components/ui/site.ts` only.
 - Only the client's real photographs and confirmed facts. Search for `CONFIRM` to find what's open.
+
+## Enquiry form and the CRM
+
+The enquiry form is a step form (`components/ui/contact/ProjectSteps.tsx`). It behaves like the Onest website's form:
+
+- Picking an answer marks it and waits. **Continue** moves on, **Back** goes back, and the progress always shows the step you are on, also after going back.
+- **Send** saves the enquiry to the CRM and shows the thank-you only after the CRM confirms. If saving fails, the form says so and offers WhatsApp.
+- **WhatsApp** and **email** save the enquiry too, then open the app with the enquiry written in.
+- A hidden "company" field catches bots, and each enquiry carries a `submissionId` so a double tap is saved once.
+
+The browser posts to `<NEXT_PUBLIC_CRM_URL>/api/lead`. Set the CRM address when building:
+
+```
+NEXT_PUBLIC_CRM_URL=https://your-crm-address
+```
+
+The CRM decides which company an enquiry belongs to from this website's address (the browser's Origin), so add this site's address to the company's allowed addresses in the CRM. Nothing secret is kept on the website. Without `NEXT_PUBLIC_CRM_URL`, saving fails honestly and the visitor is offered WhatsApp.
+
+The sending logic is `lib/enquiry.tsx`, the same file on all ten sites; change the look in the form file, not the logic.
+
+## Preview upload (DirectAdmin subdomain)
+
+The demo preview is a plain static copy, uploaded to the subdomain's
+`public_html` (for example `domains/<name>.onestweb.co.za/public_html`).
+
+```bash
+STATIC_EXPORT=1 NEXT_PUBLIC_CRM_URL=https://crm.onestbuild.workers.dev npm run build
+# upload the contents of out/ (including the hidden .htaccess)
+```
+
+- `public/.htaccess` forces HTTPS, adds trailing slashes, serves `404.html`
+  and sends `X-Robots-Tag: noindex` so the preview stays out of Google.
+  Remove the noindex lines when the site goes live on the client's domain.
+- The preview zips also carry a `robots.txt` that blocks crawling. If the
+  app has `app/robots.ts` or `app/sitemap.ts`, move them aside for the
+  preview build (static export cannot build them without a fixed domain).

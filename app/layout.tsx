@@ -4,7 +4,7 @@ import Footer from "@/components/ui/footer/Footer";
 import { SmoothScroll } from "@/components/ui/motion/motion";
 import Navbar from "@/components/ui/navbar/Navbar";
 import { SITE } from "@/components/ui/site";
-import WhatsAppButton from "@/components/ui/whatsapp/WhatsAppButton";
+import AskSite from "@/components/ask/AskSite";
 import "./globals.css";
 
 // Headings: Archivo set semi-condensed (wdth 88), a nod to the condensed
@@ -52,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
-        <WhatsAppButton />
+        <AskSite />
       </body>
     </html>
   );
