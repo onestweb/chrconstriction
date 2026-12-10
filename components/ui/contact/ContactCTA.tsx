@@ -15,23 +15,21 @@
    brief needs (name, phone, optional email, type of project,
    location, description). On phones: heading, form, then the details.
 
-   The form sends through useEnquiry() to /api/enquiry, which forwards
-   to ENQUIRY_WEBHOOK_URL. Until that is set, sending fails honestly
-   and the visitor is offered WhatsApp and the phone instead.
+   The form is ProjectSteps (three steps, the onest behaviour). Every
+   way of sending saves the enquiry to the CRM first; see
+   lib/enquiry.tsx. If the CRM can't be reached, the form says so and
+   offers WhatsApp.
 
    Sections in this file:
      1. CONTENT
      2. SECTION
-     3. FORM
-     4. FIELDS
+     3. WHATSAPP GLYPH
    ================================================================== */
 
-import { useId, type ReactNode } from "react";
-import Button from "@/components/buttons/Button";
-import { useEnquiry } from "@/components/ui/contact/useEnquiry";
+import ProjectSteps from "@/components/ui/contact/ProjectSteps";
 import { PhoneIcon } from "@/components/ui/navbar/Navbar";
 import SectionHeading from "@/components/ui/sectionheading/SectionHeading";
-import { SERVICE_LINKS, SITE, whatsappHref } from "@/components/ui/site";
+import { SITE, whatsappHref } from "@/components/ui/site";
 
 /* ==================================================================
    1. CONTENT
@@ -43,8 +41,6 @@ const HEADING = {
   text: "Whether you're planning a renovation, construction project or exterior improvement, get in touch with CHR Construction to discuss your requirements.",
   submit: "Request a Quote",
 };
-
-const PROJECT_TYPES = [...SERVICE_LINKS.map((s) => s.label), "Not sure yet"];
 
 /* ==================================================================
    2. SECTION
@@ -67,7 +63,7 @@ export default function ContactCTA({ eyebrow = HEADING.eyebrow, title = HEADING.
 
         {/* ---- The form ---- */}
         <div className="px-6 py-10 sm:px-10 sm:py-12 lg:col-span-7 lg:px-14 lg:py-16">
-          <EnquiryForm submitLabel={submit} />
+          <ProjectSteps submitLabel={submit} />
         </div>
 
         <div className="bg-brand px-6 pb-12 pt-2 text-white sm:px-10 lg:hidden">
@@ -113,111 +109,6 @@ function Direct() {
       </div>
       {SITE.email && <p className="mt-4 break-all text-[15px] text-white/70">{SITE.email}</p>}
       <p className="mt-1 text-[15px] text-white/70">Based in the {SITE.region}</p>
-    </div>
-  );
-}
-
-/* ==================================================================
-   3. FORM
-   ================================================================== */
-
-function EnquiryForm({ submitLabel }: { submitLabel: string }) {
-  const { state, submit } = useEnquiry();
-
-  if (state === "sent") {
-    return (
-      <div role="status" className="flex h-full flex-col justify-center py-10">
-        <p className="f-head text-[clamp(1.8rem,3vw,2.6rem)] font-semibold leading-tight tracking-[-0.02em]">Thank you, your enquiry is on its way.</p>
-        <p className="mt-4 max-w-md text-[17px] leading-relaxed text-muted">
-          CHR Construction will be in touch about your project. If it&apos;s urgent, call {SITE.phone.display}.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={submit} noValidate={false} className="grid gap-5 sm:grid-cols-2">
-      <p className="text-[15px] text-muted sm:col-span-2">
-        Tell us about your project and we&apos;ll get back to you. Fields marked <span className="text-accent">*</span> are required.
-      </p>
-
-      <Field label="Full name" required>
-        {(id) => <input id={id} name="name" required autoComplete="name" className={INPUT} />}
-      </Field>
-      <Field label="Phone number" required>
-        {(id) => <input id={id} name="phone" type="tel" required autoComplete="tel" inputMode="tel" pattern="[0-9 +()\-]{9,}" className={INPUT} />}
-      </Field>
-      <Field label="Email address" hint="Optional">
-        {(id) => <input id={id} name="email" type="email" autoComplete="email" className={INPUT} />}
-      </Field>
-      <Field label="Type of project" required>
-        {(id) => (
-          <select id={id} name="projectType" required defaultValue="" className={`${INPUT} appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10`} style={{ backgroundImage: CHEVRON }}>
-            <option value="" disabled>
-              Choose one
-            </option>
-            {PROJECT_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Field label="Project location" required className="sm:col-span-2">
-        {(id) => <input id={id} name="location" required autoComplete="address-level2" placeholder="Town or suburb" className={INPUT} />}
-      </Field>
-      <Field label="Project description" required className="sm:col-span-2">
-        {(id) => <textarea id={id} name="message" required rows={4} placeholder="What would you like built, repaired or renovated?" className={`${INPUT} min-h-32 py-3`} />}
-      </Field>
-
-      <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-snug text-muted sm:col-span-2">
-        <input type="checkbox" name="consent" required className="mt-0.5 size-5 shrink-0 accent-[#1e3173]" />
-        I agree that CHR Construction may contact me about this enquiry.
-      </label>
-
-      {state === "failed" && (
-        <div role="alert" className="rounded-2xl bg-accent-light p-4 text-[15px] leading-relaxed text-foreground sm:col-span-2">
-          Sorry, your enquiry couldn&apos;t be sent from the website just now. Please{" "}
-          <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-            message us on WhatsApp
-          </a>{" "}
-          or call{" "}
-          <a href={`tel:${SITE.phone.tel}`} className="font-semibold underline">
-            {SITE.phone.display}
-          </a>
-          .
-        </div>
-      )}
-
-      <div className="sm:col-span-2">
-        <Button type="submit" size="lg" arrow disabled={state === "sending"}>
-          {state === "sending" ? "Sending..." : submitLabel}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/* ==================================================================
-   4. FIELDS
-   ================================================================== */
-
-const INPUT =
-  "block min-h-12 w-full rounded-xl border border-border bg-background px-4 text-[16px] text-foreground transition-colors placeholder:text-muted/70 hover:border-border-strong focus:border-brand focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-brand/25 user-invalid:border-accent";
-
-const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%2317191e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
-
-function Field({ label, required, hint, className = "", children }: { label: string; required?: boolean; hint?: string; className?: string; children: (id: string) => ReactNode }) {
-  const id = useId();
-  return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-2 flex items-baseline justify-between gap-2 text-[15px] font-semibold text-foreground">
-        <span>
-          {label}
-          {required && <span className="text-accent"> *</span>}
-        </span>
-        {hint && <span className="text-[14px] font-normal text-muted">{hint}</span>}
-      </label>
-      {children(id)}
     </div>
   );
 }

@@ -80,9 +80,7 @@ function PinnedStage() {
 
   useGsap(root, (el) => {
     const mm = gsap.matchMedia();
-    // Landscape only: on a tall wide screen (tablet upright, "Desktop site"
-    // on a phone) the plain list shows instead of the pinned stage.
-    mm.add("(min-width: 1024px) and (min-aspect-ratio: 10001/10000) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
       const win = el.querySelector<HTMLElement>("[data-window]")!;
       const rectInset = () => {
         const s = el.getBoundingClientRect();
@@ -154,7 +152,7 @@ function PinnedStage() {
   const first = SERVICES[0];
 
   return (
-    <div ref={root} className="relative hidden h-svh min-h-[680px] overflow-hidden bg-background lg:block motion-reduce:lg:hidden wide-portrait:hidden!">
+    <div ref={root} className="relative hidden h-svh min-h-[680px] overflow-hidden bg-background lg:block motion-reduce:lg:hidden">
       {/* ---- Full-bleed photograph that becomes the window ---- */}
       <div data-media className="absolute inset-0 z-0 overflow-hidden bg-header-background">
         <Image src={first.photo.src} alt={first.photo.alt} fill sizes="100vw" className="object-cover" style={{ objectPosition: "50% 60%" }} />
@@ -260,7 +258,7 @@ function PinnedStage() {
 
 function List() {
   return (
-    <div className="mx-auto max-w-360 px-5 sm:px-8 lg:hidden motion-reduce:lg:block wide-portrait:block! lg:px-12">
+    <div className="mx-auto max-w-360 px-5 sm:px-8 lg:hidden motion-reduce:lg:block lg:px-12">
       <SectionHeading eyebrow={HEADING.eyebrow} as="h3" title={<>Construction solutions <Muted>for every project.</Muted></>} description={HEADING.intro} layout="split" />
       <ul className="mt-12 grid gap-12 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-4">
         {SERVICES.map((s) => (
