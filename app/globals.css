@@ -166,3 +166,25 @@
     transform: none;
   }
 }
+
+/* A bar that sticks just under the navbar, and slides up to the very
+   top when the navbar tucks away (header[data-nav-hidden]). Same
+   timing as the navbar itself. Used by the Projects filter pills. */
+.sticky-under-nav {
+  position: sticky;
+  top: 84px;
+  transition: top 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (min-width: 640px) {
+  .sticky-under-nav {
+    top: 92px;
+  }
+}
+html:has(header[data-nav-hidden="true"]) .sticky-under-nav {
+  top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticky-under-nav {
+    transition: none;
+  }
+}

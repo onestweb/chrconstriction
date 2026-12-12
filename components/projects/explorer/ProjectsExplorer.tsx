@@ -16,9 +16,13 @@
         case study: a large photo, an asymmetric text column and three
         more photos below.
      04 "Our Projects."      the portfolio as an editorial grid of
-        varied sizes. The filter bar sticks above it. Choosing a
-        filter rearranges the grid in place (tiles slide to their new
-        spots, leaving ones fade out); no new page, no new URL.
+        varied sizes, grouped by category in the same order as the
+        pills. The filter bar sticks just under the navbar (and moves
+        to the very top when the navbar tucks away). Under "All
+        Projects" the pill of the group being scrolled past lights up.
+        Choosing a filter fades the grid out, swaps it, brings the
+        gallery's top into view and fades the new tiles in one after
+        another; no new page, no new URL.
 
    Any link to "#p-<slug>" (here, on the home page, in the hero cards)
    opens that project's lightbox; the gallery reads it on arrival too.
@@ -32,17 +36,14 @@
    ================================================================== */
 
 import { gsap } from "gsap";
-import { Flip } from "gsap/Flip";
 import Image from "next/image";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Button, { ArrowGlyph } from "@/components/buttons/Button";
 import ProjectLightbox from "@/components/projects/lightbox/ProjectLightbox";
 import { CATEGORIES, FEATURED_SLUG, getProject, PROJECTS, type CategoryId, type Project } from "@/components/projects/projects";
-import { scrollToSection, useInView } from "@/components/ui/motion/motion";
+import { getLenis, scrollToSection, useInView } from "@/components/ui/motion/motion";
 import { Icon } from "@/components/ui/pagehero/PageHero";
 import SectionHeading, { Muted, RoofMark } from "@/components/ui/sectionheading/SectionHeading";
-
-gsap.registerPlugin(Flip);
 
 /* ==================================================================
    1. CONTENT
@@ -54,6 +55,10 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All Projects" },
   ...(Object.keys(CATEGORIES) as CategoryId[]).map((id) => ({ id, label: CATEGORIES[id].label })),
 ];
+
+// "All Projects" shows the groups one after another, in pill order.
+const ORDER = Object.keys(CATEGORIES) as CategoryId[];
+const GROUPED = [...PROJECTS].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
 
 const count = (f: Filter) => (f === "all" ? PROJECTS.length : PROJECTS.filter((p) => p.category === f).length);
 
@@ -78,7 +83,9 @@ const FEATURED = getProject(FEATURED_SLUG);
 export default function ProjectsExplorer() {
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<{ project: Project; start: number } | null>(null);
-  const flipState = useRef<Flip.FlipState | null>(null);
+  const entering = useRef(false);
+  const busy = useRef<gsap.core.Tween | null>(null);
+  const passing = usePassingGroup(filter === "all");
 
   const openProject = useCallback((slug: string, start = 0) => {
     const project = PROJECTS.find((p) => p.slug === slug);
@@ -116,37 +123,40 @@ export default function ProjectsExplorer() {
     };
   }, [openProject]);
 
+  // Fade the current tiles out, swap the filter, bring the gallery's
+  // top into view, then fade the new tiles in (see the layout effect).
   const choose = (f: Filter, jump = false) => {
     if (f === filter) {
       if (jump) glideToGallery();
       return;
     }
-    flipState.current = Flip.getState("[data-gtile]");
-    setFilter(f);
-    if (jump) glideToGallery();
+    busy.current?.kill();
+    const swap = () => {
+      busy.current = null;
+      entering.current = true;
+      setFilter(f);
+      if (jump) glideToGallery();
+      else bringGridIntoView();
+    };
+    const tiles = gsap.utils.toArray<HTMLElement>("[data-gtile]:not(.hidden)");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !tiles.length) return swap();
+    gsap.killTweensOf(tiles);
+    busy.current = gsap.to(tiles, { autoAlpha: 0, y: 14, duration: 0.22, ease: "power2.in", overwrite: true, onComplete: swap });
   };
 
-  // After the grid re-renders: slide tiles from where they were.
+  // After the grid re-renders: the new tiles rise in one after another.
   useLayoutEffect(() => {
-    const state = flipState.current;
-    flipState.current = null;
-    if (!state || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    Flip.from(state, {
-      targets: "[data-gtile]",
-      duration: 0.75,
-      ease: "expo.out",
-      absolute: true,
-      nested: true,
-      onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, scale: 0.94 }, { autoAlpha: 1, scale: 1, duration: 0.6, delay: 0.15, ease: "expo.out" }),
-      onLeave: (els) => gsap.to(els, { autoAlpha: 0, scale: 0.94, duration: 0.3 }),
-    });
+    if (!entering.current) return;
+    entering.current = false;
+    const tiles = gsap.utils.toArray<HTMLElement>("[data-gtile]:not(.hidden)");
+    gsap.fromTo(tiles, { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: "expo.out", stagger: 0.07, overwrite: true, clearProps: "transform,opacity,visibility" });
   }, [filter]);
 
   return (
     <>
-      <FiltersSection filter={filter} onChoose={(f) => choose(f, true)} />
+      <FiltersSection filter={filter} passing={passing} onChoose={(f) => choose(f, true)} />
       <Featured onOpen={openProject} />
-      <Gallery filter={filter} onChoose={(f) => choose(f)} onOpen={openProject} />
+      <Gallery filter={filter} passing={passing} onChoose={(f) => choose(f)} onOpen={openProject} />
       <ProjectLightbox project={open?.project ?? null} start={open?.start} onClose={close} />
     </>
   );
@@ -159,27 +169,94 @@ function glideToGallery() {
   });
 }
 
+/** From the sticky bar: if the reader is further down the grid, glide back so the new tiles start just under the bar. */
+function bringGridIntoView() {
+  requestAnimationFrame(() => {
+    const grid = document.getElementById("work-grid");
+    const bar = document.getElementById("work-bar");
+    if (!grid || !bar) return;
+    const gap = bar.offsetHeight + 8 + 92 + 16; // bar + its top offset (navbar showing) + breathing room
+    if (grid.getBoundingClientRect().top >= gap) return;
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(grid, { offset: -gap, duration: 0.9, force: true });
+    else window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - gap, behavior: "smooth" });
+  });
+}
+
+/** Under "All Projects": the category of the tile just below the sticky bar. */
+function usePassingGroup(on: boolean) {
+  const [passing, setPassing] = useState<CategoryId | null>(null);
+  useEffect(() => {
+    if (!on) {
+      setPassing(null);
+      return;
+    }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const grid = document.getElementById("work-grid");
+      const bar = document.getElementById("work-bar");
+      if (!grid || !bar) return;
+      const line = bar.getBoundingClientRect().bottom + window.innerHeight * 0.2;
+      const box = grid.getBoundingClientRect();
+      if (box.top > line || box.bottom < bar.getBoundingClientRect().bottom) return setPassing(null);
+      let current: CategoryId | null = null;
+      grid.querySelectorAll<HTMLElement>("[data-gtile]:not(.hidden)").forEach((el) => {
+        if (el.getBoundingClientRect().top <= line) current = el.dataset.category as CategoryId;
+      });
+      setPassing(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [on]);
+  return passing;
+}
+
 /* ==================================================================
    3. FILTERS
    ================================================================== */
 
-function FilterBar({ filter, onChoose, label }: { filter: Filter; onChoose: (f: Filter) => void; label: string }) {
+function FilterBar({ filter, passing, onChoose, label }: { filter: Filter; passing: CategoryId | null; onChoose: (f: Filter) => void; label: string }) {
+  const row = useRef<HTMLDivElement | null>(null);
+
+  // Phones: keep the lit pill in view when the row scrolls sideways.
+  useEffect(() => {
+    const el = row.current;
+    const pill = el?.querySelector<HTMLElement>(`[data-pill="${passing ?? filter}"]`);
+    if (!el || !pill || el.scrollWidth <= el.clientWidth) return;
+    const left = pill.offsetLeft - (el.clientWidth - pill.offsetWidth) / 2;
+    el.scrollTo({ left, behavior: "smooth" });
+  }, [passing, filter]);
+
   return (
-    <div role="group" aria-label={label} className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+    <div ref={row} role="group" aria-label={label} className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
       {FILTERS.map((f) => {
         const on = filter === f.id;
+        const here = !on && passing === f.id;
         return (
           <button
             key={f.id}
             type="button"
+            data-pill={f.id}
             aria-pressed={on}
+            aria-current={here ? "location" : undefined}
             onClick={() => onChoose(f.id)}
-            className={`flex h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[15px] font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
-              on ? "bg-brand text-white" : "bg-white text-foreground hover:bg-surface-hover"
+            className={`flex h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[15px] font-semibold ring-inset transition-[background-color,color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
+              on ? "bg-brand text-white" : here ? "bg-brand/10 text-brand ring-2 ring-brand" : "bg-white text-foreground hover:bg-surface-hover"
             }`}
           >
+            {here && <span aria-hidden="true" className="size-2 rounded-full bg-accent" />}
             {f.label}
-            <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] tabular-nums ${on ? "bg-white/20 text-white" : "bg-background text-muted"}`}>{count(f.id)}</span>
+            <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] tabular-nums transition-colors duration-300 ${on ? "bg-white/20 text-white" : here ? "bg-brand text-white" : "bg-background text-muted"}`}>{count(f.id)}</span>
           </button>
         );
       })}
@@ -187,7 +264,7 @@ function FilterBar({ filter, onChoose, label }: { filter: Filter; onChoose: (f: 
   );
 }
 
-function FiltersSection({ filter, onChoose }: { filter: Filter; onChoose: (f: Filter) => void }) {
+function FiltersSection({ filter, passing, onChoose }: { filter: Filter; passing: CategoryId | null; onChoose: (f: Filter) => void }) {
   return (
     <section id="explore" aria-labelledby="explore-heading" className="mx-auto max-w-360 scroll-mt-24 px-5 pt-24 sm:px-8 lg:px-12 lg:pt-32">
       <SectionHeading
@@ -202,7 +279,7 @@ function FiltersSection({ filter, onChoose }: { filter: Filter; onChoose: (f: Fi
         layout="split"
       />
       <div className="mt-10">
-        <FilterBar filter={filter} onChoose={onChoose} label="Filter projects by category" />
+        <FilterBar filter={filter} passing={passing} onChoose={onChoose} label="Filter projects by category" />
       </div>
     </section>
   );
@@ -296,8 +373,8 @@ function Featured({ onOpen }: { onOpen: (slug: string, start?: number) => void }
    5. GALLERY
    ================================================================== */
 
-function Gallery({ filter, onChoose, onOpen }: { filter: Filter; onChoose: (f: Filter) => void; onOpen: (slug: string) => void }) {
-  const visible = PROJECTS.filter((p) => filter === "all" || p.category === filter);
+function Gallery({ filter, passing, onChoose, onOpen }: { filter: Filter; passing: CategoryId | null; onChoose: (f: Filter) => void; onOpen: (slug: string) => void }) {
+  const visible = GROUPED.filter((p) => filter === "all" || p.category === filter);
   const slotOf = (slug: string) => {
     const i = visible.findIndex((p) => p.slug === slug);
     if (i < 0) return SLOTS[0];
@@ -318,8 +395,8 @@ function Gallery({ filter, onChoose, onOpen }: { filter: Filter; onChoose: (f: F
         layout="split"
       />
 
-      <div className="sticky top-[84px] z-20 -mx-5 mt-10 bg-background/90 px-5 py-2 backdrop-blur-md sm:-mx-2 sm:rounded-full sm:px-2">
-        <FilterBar filter={filter} onChoose={onChoose} label="Filter the gallery" />
+      <div id="work-bar" className="sticky-under-nav z-20 -mx-5 mt-10 bg-background/90 px-5 py-2 backdrop-blur-md sm:-mx-2 sm:rounded-full sm:px-2">
+        <FilterBar filter={filter} passing={passing} onChoose={onChoose} label="Filter the gallery" />
       </div>
 
       <p className="sr-only" aria-live="polite">
@@ -327,12 +404,12 @@ function Gallery({ filter, onChoose, onOpen }: { filter: Filter; onChoose: (f: F
         {filter !== "all" ? ` in ${CATEGORIES[filter].label}` : ""}
       </p>
 
-      <ul className="mt-8 grid items-start gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-16">
-        {PROJECTS.map((p) => {
+      <ul id="work-grid" className="mt-8 grid items-start gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-16">
+        {GROUPED.map((p) => {
           const shown = filter === "all" || p.category === filter;
           const slot = slotOf(p.slug);
           return (
-            <li key={p.slug} id={`tile-${p.slug}`} data-gtile data-flip-id={p.slug} className={`${slot.cls} ${shown ? "" : "hidden"}`}>
+            <li key={p.slug} id={`tile-${p.slug}`} data-gtile data-category={p.category} className={`${slot.cls} ${shown ? "" : "hidden"}`}>
               <button
                 type="button"
                 onClick={() => onOpen(p.slug)}

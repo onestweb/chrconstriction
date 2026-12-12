@@ -46,6 +46,7 @@ export default function Navbar() {
 
   return (
     <header
+      data-nav-hidden={nav.hidden}
       className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] sm:px-5 sm:pt-4 motion-reduce:transition-none ${
         nav.hidden ? "-translate-y-[120%]" : "translate-y-0"
       }`}
