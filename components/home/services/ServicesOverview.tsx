@@ -25,7 +25,8 @@
    Phones, tablets and reduced motion: no pin. The four services are
    listed one after another, each with its photo, in the same order.
 
-   Uses SERVICES from components/services/services.ts.
+   Uses SERVICES from components/services/services.ts (each service's
+   overview photo, kept in public/what-we-do/).
 
    Sections in this file:
      1. CONTENT
@@ -155,7 +156,7 @@ function PinnedStage() {
     <div ref={root} className="relative hidden h-svh min-h-[680px] overflow-hidden bg-background lg:block motion-reduce:lg:hidden">
       {/* ---- Full-bleed photograph that becomes the window ---- */}
       <div data-media className="absolute inset-0 z-0 overflow-hidden bg-header-background">
-        <Image src={first.photo.src} alt={first.photo.alt} fill sizes="100vw" className="object-cover" style={{ objectPosition: "50% 60%" }} />
+        <Image src={first.overview.src} alt={first.overview.alt} fill sizes="100vw" className="object-cover" style={{ objectPosition: "50% 60%" }} />
         <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-[#0d0f14]/85 via-[#0d0f14]/30 to-[#0d0f14]/20" />
         <div data-intro className="absolute inset-x-0 bottom-0 mx-auto max-w-360 px-12 pb-16 text-white">
           <p className="flex items-center gap-2.5 text-[15px] font-semibold">
@@ -241,8 +242,8 @@ function PinnedStage() {
           {SERVICES.map((s, i) =>
             i === 0 ? null : (
               <div key={s.id} data-layer={i} className="absolute inset-0" style={{ clipPath: "inset(100% 0% 0% 0%)" }}>
-                <Image src={s.photo.src} alt={s.photo.alt} fill sizes="55vw" className="object-cover" />
-                <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-4 py-2 text-[14px] font-semibold backdrop-blur">{s.photo.caption}</span>
+                <Image src={s.overview.src} alt={s.overview.alt} fill sizes="55vw" className="object-cover" />
+                <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-4 py-2 text-[14px] font-semibold backdrop-blur">{s.overview.caption}</span>
               </div>
             ),
           )}
@@ -265,7 +266,7 @@ function List() {
           <li key={s.id}>
             <Link href={`/services#${s.id}`} className="group block rounded-media focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
               <div className="relative aspect-[4/3] overflow-hidden rounded-media bg-border">
-                <Image src={s.photo.src} alt={s.photo.alt} fill sizes="(min-width:640px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                <Image src={s.overview.src} alt={s.overview.alt} fill sizes="(min-width:640px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
               </div>
               <p className="mt-5 f-head text-[16px] font-semibold tabular-nums text-accent">{s.number}</p>
               <p className="mt-1 f-head text-[28px] font-semibold leading-tight tracking-[-0.02em]">{s.title}</p>

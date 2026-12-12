@@ -38,6 +38,8 @@ export type Service = {
   description: string;
   items: string[];
   photo: Photo;
+  /** The photo on the home page's What we do section. */
+  overview: Photo;
   /** A second photo for the Services page section. */
   detail: Photo;
 };
@@ -47,6 +49,7 @@ export type Service = {
    ================================================================== */
 
 const photo = (slug: string, i: number) => getProject(slug).photos[i];
+const overview = (file: string, width: number, height: number, alt: string, caption: string): Photo => ({ src: `/what-we-do/${file}.webp`, width, height, alt, caption });
 
 export const SERVICES: Service[] = [
   {
@@ -59,6 +62,7 @@ export const SERVICES: Service[] = [
       "Civil construction solutions for infrastructure, site development and road-related projects, with attention to the requirements of each development.",
     items: ["Road repairs", "Pothole repairs", "Concrete slabs and concrete work", "Site development", "Civil engineering work"],
     photo: photo("slab-brickwork", 1),
+    overview: overview("civil", 1376, 860, "Aerial view of a new road being surfaced, with paving machines and trucks on the fresh asphalt", "Road construction"),
     detail: photo("pothole-goldfields", 0),
   },
   {
@@ -71,6 +75,7 @@ export const SERVICES: Service[] = [
       "Construction and structural solutions designed around the requirements of residential and commercial projects.",
     items: ["Building construction", "Foundation work", "Structural steel work", "Roof replacement", "Commercial improvements"],
     photo: photo("steel-structure", 0),
+    overview: overview("building", 1216, 832, "Bright modern interior with floor-to-ceiling glass, a freestanding bath and floating vanities", "Modern build and finishes"),
     detail: photo("house-build", 0),
   },
   {
@@ -83,6 +88,7 @@ export const SERVICES: Service[] = [
       "Transforming residential spaces through practical improvements, quality finishes and construction solutions tailored to each project.",
     items: ["Bathroom renovations", "Tiling", "Painting", "Laminated flooring", "Ceilings", "General home renovations"],
     photo: photo("bathroom-closet", 0),
+    overview: overview("residential", 1024, 1024, "Renovated marble bathroom with a glass shower, freestanding bath and timber vanity", "Bathroom renovation"),
     detail: photo("bathroom-closet", 5),
   },
   {
@@ -96,6 +102,7 @@ export const SERVICES: Service[] = [
     // Pergolas, gazebos, porches and decks: from the old Wix site, confirm with CHR.
     items: ["Braai areas", "Paving", "Fencing and precast walls", "Pergolas and gazebos", "Porches and decks"],
     photo: photo("braai-area", 0),
+    overview: overview("outdoor", 1290, 860, "Stone-paved patio under a timber pergola with a built-in braai and outdoor fireplace", "Patio, pergola and braai area"),
     detail: photo("precast-fencing", 0),
   },
 ];
