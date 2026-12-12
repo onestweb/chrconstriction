@@ -12,7 +12,8 @@
    After the client's "roofing" reference: a rounded frame inset from
    the page edges holds one of CHR's photographs, the headline at the
    top left, a short note on the right and the buttons at the bottom
-   left. Its bottom-right corner is cut away by a notch in the page
+   left (kept clear of the notch below on desktop, so the frame grows
+   rather than letting the cards cover them). Its bottom-right corner is cut away by a notch in the page
    colour (concave corners on both ends), and dark cards sit in that
    notch, overlapping the frame's lower edge. A small statement sits
    below the frame on the left.
@@ -89,7 +90,7 @@ export default function PageHero({ title, text, note, statement, photo, photoPos
     <section ref={root} id="hero" aria-labelledby="hero-heading" className="px-3 pt-3 sm:px-5 sm:pt-5">
       <div className="mx-auto max-w-360">
         {/* ---- The frame ---- */}
-        <div className="relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-frame bg-header-background text-white lg:h-[min(84svh,820px)] lg:min-h-[640px]">
+        <div className="relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-frame bg-header-background text-white lg:min-h-[max(640px,min(84svh,820px))]">
           <div data-photo className="absolute inset-0 -z-10 will-change-transform">
             <Image src={photo.src} alt={photo.alt} fill priority sizes="100vw" className="object-cover" style={{ objectPosition: photoPosition ?? "50% 50%" }} />
           </div>
@@ -97,7 +98,7 @@ export default function PageHero({ title, text, note, statement, photo, photoPos
           <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-40 bg-linear-to-b from-black/55 to-transparent" />
           <div aria-hidden="true" className="absolute inset-y-0 left-0 -z-10 w-2/3 bg-linear-to-r from-[#0d0f14]/60 to-transparent" />
 
-          <div className="flex flex-1 flex-col px-6 pb-8 pt-32 sm:px-10 lg:px-14 lg:pb-14 lg:pt-40">
+          <div className="flex flex-1 flex-col px-6 pb-8 pt-32 sm:px-10 lg:px-14 lg:pb-[184px] lg:pt-40">
             <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
               <h1 id="hero-heading" className="max-w-4xl text-[clamp(2.4rem,4.8vw,4.9rem)] leading-[1] tracking-[-0.035em]">
                 <SplitWords>{title}</SplitWords>
@@ -116,7 +117,7 @@ export default function PageHero({ title, text, note, statement, photo, photoPos
                 ))}
               </div>
               {note && (
-                <p data-rise className="max-w-[16rem] text-[16px] font-medium leading-snug text-white/85 lg:mb-[min(22svh,220px)] lg:text-right">
+                <p data-rise className="max-w-[16rem] text-[16px] font-medium leading-snug text-white/85 lg:text-right">
                   {note}
                 </p>
               )}
