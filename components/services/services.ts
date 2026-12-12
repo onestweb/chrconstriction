@@ -75,7 +75,7 @@ export const SERVICES: Service[] = [
       "Construction and structural solutions designed around the requirements of residential and commercial projects.",
     items: ["Building construction", "Foundation work", "Structural steel work", "Roof replacement", "Commercial improvements"],
     photo: photo("steel-structure", 0),
-    overview: overview("building", 1216, 832, "Bright modern interior with floor-to-ceiling glass, a freestanding bath and floating vanities", "Modern build and finishes"),
+    overview: overview("building", 1142, 860, "Steel frame of a multi-storey building going up on a construction site at sunset", "Structural steel frame"),
     detail: photo("house-build", 0),
   },
   {
